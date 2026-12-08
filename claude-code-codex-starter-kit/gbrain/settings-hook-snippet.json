@@ -1,0 +1,16 @@
+{
+  "_comment": "Merge the 'hooks' block into ~/.claude/settings.json. Adjust the python3 path if needed. Hooks block the prompt until they return, so keep the timeout short.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$HOME/.claude/gbrain-recall-hook.py\" 2>>\"$HOME/.claude/gbrain-recall-hook.err.log\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

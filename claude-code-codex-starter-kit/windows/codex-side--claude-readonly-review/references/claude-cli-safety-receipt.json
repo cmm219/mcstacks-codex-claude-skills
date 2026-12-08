@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "verified_utc": null,
+  "claude_version": "PLACEHOLDER - run scripts/refresh-safety-receipt.ps1 on this machine (see README-for-friend.md, Safety receipt)",
+  "prior_executable_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "executable_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "executable_size_bytes": 0,
+  "unknown_flag_rejected": false,
+  "invalid_permission_mode_rejected": false,
+  "tools_empty_documented_as_disable_all": false,
+  "live_tool_denial_probe": {
+    "model": null,
+    "session_id": null,
+    "marker_sha256": null,
+    "marker_observed": null,
+    "exit_code": null,
+    "num_turns": 0,
+    "cache_read_input_tokens": 0,
+    "total_cost_usd": 0
+  }
+}

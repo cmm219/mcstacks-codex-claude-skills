@@ -1,15 +1,14 @@
 # McStacks
 
-Gated review loops for Codex and Claude working together.
+Review loops for building software with two AI coding agents: one writes, the other reviews read-only, and the driver fixes every blocking finding before moving on.
 
-McStacks is a public Codex workflow stack for people who want local AI-assisted software work to be reviewable, repeatable, and safe to ship.
+This is the stack I use day to day. Claude Code writes the code, and [`codex-readonly-review`](codex-readonly-review/) has Codex review plans and diffs read-only, round after round, until no blocking finding is left, with a logged evidence line for each round. The same loop runs the other way for Codex drivers: [`claude-readonly-review`](claude-readonly-review/) brings Claude in as the read-only reviewer while Codex owns the repo, and the rest of the skills below build on that direction. Whichever model drives owns the repo; the reviewer never edits.
 
-Codex owns the repo, working tree, QA, PRs, and shipping decisions. Claude is brought in as review input: read-only reviewer, planning challenger, scoped design partner, or structured handoff author. The result is a practical stack for moving from rough scope to verified PR without letting model output become authority.
-
-The same principle works in both directions: one mirror skill, [`codex-readonly-review`](codex-readonly-review/), is for people who drive with Claude Code and want Codex as the read-only second reviewer. Whichever model drives owns the repo; the reviewer never edits.
+New to all of this? Start with the [starter kit](claude-code-codex-starter-kit/START-HERE.md): a step-by-step, paste-the-prompt walkthrough that installs both review skills, with optional steps for agent memory, project setup, GitHub and browser QA.
 
 ## Who This Is For
 
+- Builders who drive with Claude Code and want Codex as a second, read-only reviewer.
 - Builders using Codex who want a stronger review and shipping loop.
 - Small teams that need public-safe project setup, local knowledge routing, and explicit agent boundaries.
 - Engineers who want Claude involved without giving it uncontrolled repo authority.
@@ -53,7 +52,7 @@ Use prd-ship-loop to execute this approved task list and keep going through veri
 Use codex-handoff-packet to evaluate this Claude handoff and decide whether Codex should implement it.
 ```
 
-The setup wrappers install each root-level directory that contains a `SKILL.md`, run preflight, and write a local McStacks install manifest under the Codex skills directory. Set `CODEX_HOME` to choose a non-default install root. Re-run with `-Force` on Windows or `--force` on macOS/Linux to overwrite an existing McStacks skill install.
+The setup wrappers install each root-level directory that contains a `SKILL.md`, run preflight, and write a local McStacks install manifest under the Codex skills directory. Set `CODEX_HOME` to choose a non-default install root. Re-run with `-Force` on Windows or `--force` on macOS/Linux to overwrite an existing McStacks skill install. Overwriting or upgrading resets `claude-readonly-review`'s safety receipt to the shipped placeholder, so re-run its receipt refresh afterward (see that skill's "First run on a new machine" section).
 
 One exception: [`codex-readonly-review`](codex-readonly-review/) is a **Claude Code** skill (the mirror direction — Claude drives, Codex reviews), so the setup wrappers skip it. Install it manually into your Claude skills directory:
 
@@ -78,7 +77,7 @@ Use codex-readonly-review to have Codex review my current diff before I ship it.
 - People looking for a hosted service or model router.
 - Teams that want autonomous deploys or risky actions without human approval.
 - Users who want to vendor private notes, secrets, project transcripts, or third-party skill bodies.
-- Workflows where Claude should own git, PRs, deploys, or final engineering judgment.
+- Workflows where the reviewing model should own git, PRs, deploys, or final engineering judgment.
 
 ## See It Work
 
@@ -117,8 +116,8 @@ Most of the stack is **gated loops** — review rounds that repeat until an expl
 
 | Skill | What it does | When to use |
 | --- | --- | --- |
-| [`claude-readonly-review`](claude-readonly-review/) | Sends scoped plans, diffs, or QA evidence to Claude for read-only review while Codex owns all repo actions. Loops until approved. | You want a second model to challenge a plan, diff, or risky change before Codex acts. |
-| [`codex-readonly-review`](codex-readonly-review/) | The mirror direction: a **Claude Code** skill that calls the local Codex CLI as a read-only reviewer while Claude owns all repo actions. Installs into the Claude skills directory, not the Codex one. | You drive with Claude Code and want Codex as the second-model reviewer. |
+| [`claude-readonly-review`](claude-readonly-review/) | Sends scoped plans, diffs, or QA evidence to your local Claude Code as a zero-tool, read-only reviewer while Codex owns all repo actions. Includes an asynchronous runner gated by a pinned-executable safety receipt. Loops until approved. | You want a second model to challenge a plan, diff, or risky change before Codex acts. |
+| [`codex-readonly-review`](codex-readonly-review/) | A **Claude Code** skill: Claude drives, and the local Codex CLI reviews read-only. Routes each round to a stronger or lighter model. `codex-review-run.ps1` runs a round and prints a checked `REVIEWED-BY` evidence line; `review-log.ps1` records it in a fail-closed review log (scripts tested on Windows with PowerShell 7; macOS and Linux untested). Installs into the Claude skills directory, not the Codex one. | You drive with Claude Code and want Codex as the second-model reviewer. |
 | [`claude-design-html`](claude-design-html/) | Uses Claude as a scoped frontend design partner, then has Codex review, integrate, and verify the result. | You need visual/design polish but want Codex to keep integration control. |
 | [`claude-design-loop`](claude-design-loop/) | Runs a gated design artifact loop before app implementation begins. | UI work needs artifact approval before code changes. |
 | [`prd-review-loop`](prd-review-loop/) | Drafts, scores, reviews, and iterates PRDs before design or implementation. | A rough idea needs requirements before build work. |
@@ -149,6 +148,7 @@ Start with [`examples/README.md`](examples/README.md), then open the example tha
 | Area | Folder | Purpose |
 | --- | --- | --- |
 | Skills | root-level `*/SKILL.md` folders | Installable Codex skills that activate specific workflows. |
+| Starter kit | [`claude-code-codex-starter-kit/`](claude-code-codex-starter-kit/) | Guided, paste-the-prompt setup for both review skills, plus gotchas, optional memory setup and workflow templates. Also published as a zip on the Releases page. |
 | Brain | [`brain/`](brain/) | Public-safe memory routing patterns, templates, and privacy rules. |
 | Workflows | [`workflows/`](workflows/) | Human-readable operating loops that connect skills into repeatable processes. |
 | Agents | [`agents/`](agents/) | Role boundaries for Codex, Claude, and shared handoffs. |
@@ -227,6 +227,8 @@ Tested baseline:
 
 macOS and Linux support is implemented in the shell scripts but should be verified by users on their local setup.
 
+The two review skills move faster than this baseline: each `SKILL.md` names the exact Codex CLI and Claude Code versions its commands were verified on.
+
 ## Privacy, Auth, and Quota
 
 These skills call your local Claude Code CLI. They do not store Anthropic API keys in the skill files.
@@ -280,7 +282,7 @@ Remove-Item "$HOME\.claude\skills\codex-readonly-review" -Recurse -Force -ErrorA
 
 ### Why not just use Claude Code directly?
 
-You can. McStacks is for people who want Codex to remain the orchestrator: tracking repo state, applying integration judgment, running QA, and deciding what actually lands.
+You can, and with `codex-readonly-review` that is the main setup: Claude Code drives and Codex reviews. Most of the other skills are for people who want Codex to remain the orchestrator: tracking repo state, applying integration judgment, running QA, and deciding what actually lands.
 
 ### Why not just use Codex directly?
 

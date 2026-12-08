@@ -1,0 +1,4 @@
+interface:
+  display_name: "Claude Read-Only Review"
+  short_description: "Loop Claude read-only plan and diff reviews until approved."
+  default_prompt: "Use $claude-readonly-review with Claude Opus 5 by default, keep one healthy reviewer session per PR-sized slice, batch corrections, and continue evidence-driven review until clean."
