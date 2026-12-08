@@ -1,0 +1,28 @@
+#!/bin/sh
+# EDIT BEFORE USE (four values, nothing else):
+#   HOME=/Users/<your-username>   USER=<your-username>   LOGNAME=<your-username>
+#   /Users/<your-username>/.local/bin/claude  -> the full path of YOUR claude executable
+#   (find it with: readlink -f "$(command -v claude)")
+# This is the author's approved wrapper (original sha256 c9d71983ebc1f2131e52692f388e09eaa009000705216e8be6511e806fb8dab6)
+# with only those values replaced by placeholders. Install to ~/.local/bin/claude-readonly-review, chmod +x.
+# Fixed-shape transport for the Codex `claude-readonly-review` skill (Mac, 2026-09-26).
+# Codex persists an execpolicy prefix_rule for this exact path, so this script is the
+# permission boundary: it accepts NO arguments (appended flags cannot widen the grant),
+# always runs Claude tool-less, strips the caller's environment, and reads the review
+# packet from stdin. It runs from the empty root-owned /var/empty with --safe-mode and
+# --strict-mcp-config, so project hooks/MCP/CLAUDE.md that a sandboxed caller could
+# write into its workspace are never loaded by this unsandboxed process.
+# Rollback: delete this file and its prefix_rule in ~/.codex/rules/default.rules.
+set -eu
+if [ "$#" -ne 0 ]; then
+  echo "claude-readonly-review: takes no arguments; pipe the review packet on stdin" >&2
+  exit 2
+fi
+cd /var/empty
+exec /usr/bin/env -i \
+  HOME=/Users/<your-username> USER=<your-username> LOGNAME=<your-username> \
+  PATH=/usr/bin:/bin:/usr/sbin:/sbin \
+  TMPDIR="${TMPDIR:-/tmp}" LANG=en_US.UTF-8 \
+  /Users/<your-username>/.local/bin/claude -p --model opus --effort medium \
+  --no-session-persistence --tools "" --output-format json \
+  --safe-mode --strict-mcp-config

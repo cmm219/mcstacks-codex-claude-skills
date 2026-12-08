@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 2,
+  "authoritativeClaudeReviewersPerGate": 1,
+  "maximumCodexHelpersPerGate": 2,
+  "launchOrder": [
+    "owner-freezes-manifest-and-fingerprint",
+    "claude-reviewer",
+    "codex-helpers"
+  ],
+  "helperPermissions": {
+    "readOnly": true,
+    "mayWriteRepositoryOrPackets": false,
+    "mayCallClaude": false,
+    "mayDelegate": false,
+    "mayCreateVerdict": false,
+    "mayDuplicateBroadRead": false
+  },
+  "helperCoverageRole": "supplementary-recheck",
+  "reviewExecution": {
+    "defaultEffort": "high",
+    "defaultMaxBudgetUsd": 1.0,
+    "maximumResultCharacters": 16000,
+    "cacheReadResetTokens": 80000,
+    "surfaceIdRequired": true,
+    "oneAuthoritativeReviewPerSurface": true,
+    "duplicatePassRequired": false,
+    "largeDiffSessionPolicy": "fresh-per-chunk-and-synthesis",
+    "resumeScope": "same-surface-correction-only"
+  },
+  "convergence": {
+    "correctionCallsBeforeCheckpoint": 2,
+    "plannedChunksCountTowardThreshold": false,
+    "plannedSynthesisCountsTowardThreshold": false
+  },
+  "fingerprint": {
+    "includeTrackedChangesFromBase": true,
+    "includeNonIgnoredUntracked": true,
+    "allowRecordedStableExclusions": true,
+    "ignoredOrExcludedArtifactsInvalidate": false
+  },
+  "safetyReceiptRefresh": {
+    "manualOnly": true,
+    "requiresExplicitConfirmation": true,
+    "requiresFromAndExpectedHashes": true,
+    "exactExecutableRequired": true,
+    "pathFallbackForbidden": true,
+    "liveHiddenMarkerProbeRequired": true,
+    "atomicReplaceWithBackup": true,
+    "failurePreservesPriorReceipt": true,
+    "startMayAutoRefresh": false
+  }
+}

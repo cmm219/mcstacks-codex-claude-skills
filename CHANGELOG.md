@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 - 2026-12-08
+
+- Lead the README with the Claude-driver direction (Claude Code writes, Codex reviews read-only), keeping the Codex-driver skills as the mirror.
+- Add the Claude Code + Codex starter kit (`claude-code-codex-starter-kit/`): a paste-the-prompt walkthrough that installs both review skills, plus gotchas, optional gbrain memory setup (Garry Tan's tool, credited), and project workflow templates and scripts. The kit bundles the Windows and macOS skill snapshot it was tested with; the root skill folders are the latest versions. Also attached to the GitHub release as a zip.
+- Update `codex-readonly-review` to skill version 2.3.1+public: a routing table (a stronger model for first and closing rounds, a lighter one for delta, docs and low-risk rounds), the BLOCKING / NON-BLOCKING closure contract, round budgets with verify-only rounds, and packet-content rules.
+- Add `codex-readonly-review/scripts/`: `codex-review-run.ps1` (time-limited rounds with one fallback model and a `REVIEWED-BY` evidence line tied to hashes of the packet and the answer), `review-log.ps1` (fail-closed JSONL review log) and `resolve-codex.ps1` (picks the newest installed Codex CLI). Each has an offline self-test. Tested on Windows with PowerShell 7; macOS and Linux are untested (passing `-Codex <path>` should handle CLI discovery there).
+- Replace the hardcoded MCP-server override in review commands with an optional `-DisableMcpServer` parameter (one name, or several as one comma-separated string), covered by four new self-test checks.
+- Update `claude-readonly-review` to the current skill: an asynchronous review runner with a per-surface session registry, budget and result caps, a large-diff chunking policy, and an orchestration contract with offline self-tests.
+- Add a fail-closed Claude CLI safety receipt to `claude-readonly-review`. It ships as a placeholder; pin your own `claude` executable with `refresh-safety-receipt.ps1` on first run and after every Claude Code upgrade or McStacks reinstall.
+
 ## 0.5.0 - 2026-06-09
 
 - Add `codex-readonly-review`, the Claude-driver mirror of `claude-readonly-review`: a Claude Code skill that calls the local Codex CLI as a read-only second reviewer while Claude owns all repo actions.
