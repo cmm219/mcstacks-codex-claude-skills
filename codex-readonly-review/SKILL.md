@@ -1,6 +1,6 @@
 ---
 name: codex-readonly-review
-version: 2.3.1+public
+version: 2.4.0+public
 description: Codex second opinion while Claude drives — read-only Codex CLI review of plans, diffs, or docs, looping until no BLOCKING finding is open (never asks the owner mid-loop). Use for any ask-codex/codex-review request; prefer over the generic /codex wrapper. Never lets Codex edit.
 ---
 
@@ -180,40 +180,24 @@ other mention of a lane in this file points back to it. `-Route` records why.
 | # | The round | Model, effort | Wrapper flags |
 | --- | --- | --- | --- |
 | 1 | The owner named a model or an effort for this gate or round | What they named. If they named only an effort, the model comes from the first matching row below. If they named only a model, the effort is medium on Astra and high on Sol. | `-Route owner-ask`, plus `-Lane astra -AstraEffort medium\|high` or `-Lane sol -SolEffort high\|medium` |
-| 2 | The closing round of a HIGH diff gate (rule below) | Astra medium | `-Lane astra -Route high-closing` |
-| 3 | Round 1 (the full packet) of a plan gate or diff gate on MEDIUM or HIGH work | Astra medium | `-Lane astra -Route round1` |
-| 4 | A verify-only round (past the round budget) | Sol medium | `-Lane sol -SolEffort medium -Route verify-only` |
-| 5 | Any other round 2+ (a delta round) | Sol high | `-Lane sol -Route delta` |
-| 6 | A docs or prose review, or an accuracy pass | Sol high (LOW docs: Sol medium) | `-Lane sol -Route docs` (LOW docs add `-SolEffort medium`) |
-| 7 | A LOW-risk review of anything else (for example a tiny diff with no money, migration, authorization or concurrency code) | Sol high | `-Lane sol -Route low-risk` |
-| 8 | Anything else, or unsure | Astra medium | `-Lane astra -Route round1` |
+| 2 | Round 1 (the full packet) of a plan gate or diff gate on MEDIUM or HIGH work | Astra medium | `-Lane astra -Route round1` |
+| 3 | A verify-only round (past the round budget) | Sol medium | `-Lane sol -SolEffort medium -Route verify-only` |
+| 4 | Any other round 2+ (a delta round) | Sol high | `-Lane sol -Route delta` |
+| 5 | A docs or prose review, or an accuracy pass | Sol high (LOW docs: Sol medium) | `-Lane sol -Route docs` (LOW docs add `-SolEffort medium`) |
+| 6 | A LOW-risk review of anything else (for example a tiny diff with no money, migration, authorization or concurrency code) | Sol high | `-Lane sol -Route low-risk` |
+| 7 | Anything else, or unsure | Astra medium | `-Lane astra -Route round1` |
 
-**A HIGH diff gate closes only on an Astra round.** No Sol round closes it,
-routed or fallback. `review-log.ps1` enforces this: on `-Risk HIGH -GateKind diff`
-(or HIGH with no `-GateKind`) a clean Sol round is logged valid but `closed=False`,
-"held open". Plan gates, MEDIUM gates and LOW gates may close on a Sol round.
-- When a Sol round leaves no BLOCKING open on a HIGH diff gate, send one closing
-  round (row 2) on the exact SHA: delta + inventory.
-- The gate closes when a closing round returns a valid Astra result
-  (`model=gpt-6.2-astra ... fallback=no`) with no BLOCKING open, through the
-  closure contract like any other gate.
-- If the closing round fell back to Sol, its result is still useful: a BLOCKING
-  finding goes back into the loop (fix, delta rounds, a new closing round). If it
-  is clean, the gate stays open and the closing round is sent again on Astra with
-  a new label. Stalls come and go, so wait a few minutes between tries.
-- After three closing rounds in a row with no valid Astra result, stop and tell
-  the owner the gate is held open. Report each of the three rounds exactly as it
-  ended, by its own evidence line (`REVIEWED-BY ... fallback=yes ...` or
-  `UNVERIFIED ... why=...`); do not sum them up as "Astra is not answering". Say
-  "Sol high found no blocker on this revision" only if a valid `REVIEWED-BY
-  model=gpt-6.2-sol effort=high` round with no BLOCKING open exists for this exact
-  revision, and cite it; otherwise say no model has cleared it. Accepting a Sol
-  verdict on a HIGH diff gate is the owner's decision, never Claude's.
+**Every gate closes on its last valid round with no BLOCKING open, Astra or Sol.** There
+is no separate Astra closing round, on any risk tier or gate kind: once a round (a Sol delta or verify-only round
+included) comes back valid with no BLOCKING open, the gate is closed and the work moves on to its ship checks.
+Round 1 of a MEDIUM/HIGH plan or diff gate still runs on Astra (row 2). `-Route high-closing` still parses, so
+older evidence lines stay valid; nothing routes to it. (2.3.x held HIGH diff gates open for an extra Astra
+closing round; 2.4.0 retired it: a round that already passed is not sent to Astra again.)
 
-**Fallback (rows 2, 3, 8, and row 1 on Astra): a stalled or rate-limited Astra
+**Fallback (rows 2 and 7, and row 1 on Astra): a stalled or rate-limited Astra
 call reruns once on Sol high**, same packet (see "Stall limit and fallback" under
 Execution & Check-In). A valid fallback result is a valid round (it can carry
-findings and it can close any gate except a HIGH diff gate). The Sol lane has no
+findings and it can close any gate). The Sol lane has no
 second model.
 
 **Always say who reviewed.** Every verdict reported to the owner and every
@@ -283,8 +267,8 @@ explicitly, which keeps them on the routed lane whatever your
 
 | Model | Cost | Use for |
 | --- | --- | --- |
-| `gpt-6.2-astra` | Highest | **Astra lane (hard rounds)**, at `medium` on the `fast` tier (`high` only when the owner asks): routing table rows 2, 3 and 8. Needs codex 0.166.0 or later. |
-| `gpt-6.2-sol` | Lower | **Sol lane (easy rounds) and the stall fallback**, on the `fast` tier at the effort the routing table gives (rows 4-7; the fallback is always `high`). Exact CLI id; bare `sol` is rejected. Smoke 2026-11-26: high and medium both accepted, 4-7 s, header shows `model: gpt-6.2-sol`. One comparison on a 61 KB plan packet (one run each, findings not checked against the code): Astra medium 9 blocking in 39 s, Sol high 9 in 85 s, Sol medium 7 in 60 s. |
+| `gpt-6.2-astra` | Highest | **Astra lane (hard rounds)**, at `medium` on the `fast` tier (`high` only when the owner asks): routing table rows 2 and 7. Needs codex 0.166.0 or later. |
+| `gpt-6.2-sol` | Lower | **Sol lane (easy rounds) and the stall fallback**, on the `fast` tier at the effort the routing table gives (rows 3-6; the fallback is always `high`). Exact CLI id; bare `sol` is rejected. Smoke 2026-11-26: high and medium both accepted, 4-7 s, header shows `model: gpt-6.2-sol`. One comparison on a 61 KB plan packet (one run each, findings not checked against the code): Astra medium 9 blocking in 39 s, Sol high 9 in 85 s, Sol medium 7 in 60 s. |
 | `gpt-5.6-terra` | High | Older default model. Not a review lane. The model for non-review chores and transport smoke tests, at `low`. Works on both CLIs. |
 | `gpt-5.4`, `gpt-5.4-mini` | n/a | **Unavailable:** 400 "not supported when using Codex with a ChatGPT account" on 0.144.3 and 0.162. Do not use. |
 | `gpt-5.3-codex-spark` | research preview, ChatGPT Pro only | Near-instant iteration; not usable once subscription quota is exhausted. |
@@ -894,8 +878,8 @@ After every round, run `scripts/review-log.ps1`, which appends one JSONL line pe
   `rev=` must equal `-Revision`, `-OutputFile` must be named `<label>.stdout.md` and hash to `out=`,
   `-PacketFile` must hash to `packet=`) is logged as unverified and cannot close a gate.
   The script's own summary line and, on HIGH gates, the STATUS row's Verdict cell show the reviewer;
-- the gate kind (`-GateKind plan|diff|docs`): a HIGH diff gate, or a HIGH gate with no `-GateKind`, closes only
-  on an Astra round; a clean Sol round there is logged valid, `closed=False`, held open;
+- the gate kind (`-GateKind plan|diff|docs`), recorded with the round (since 2.4.0 it no longer changes whether a
+  round closes the gate: any valid round with no BLOCKING open closes it);
 - the rerun reason: `blocker`, `incomplete_fix`, `fix_induced`, `scope_change` or `invalid_run`.
 
 Claude verifies Codex's findings and passes the inventory; the script fails closed on anything it can check

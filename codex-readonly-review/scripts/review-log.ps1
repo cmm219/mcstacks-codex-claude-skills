@@ -25,9 +25,8 @@ it mechanically can and NEVER lets a round close on a missing or contradictory r
       logged, as unverified (2.3.0).
       Only the wrapper's own line counts: there is no hand-written form. A raw `codex exec` run made without
       the wrapper is logged without -Reviewer and is therefore unverified.
-  closed also needs: on a HIGH diff gate (-Risk HIGH with -GateKind diff, or no -GateKind), the reviewer is
-  gpt-6.2-astra with fallback=no. A Sol round there is valid but leaves the gate held open.
-  closed = valid AND no BLOCKING open.
+  closed = valid AND no BLOCKING open, whatever the reviewer (Astra or Sol) and gate kind. Since 2.4.0 no gate waits
+  for an Astra closing round; `held` stays in the record, always empty.
 HIGH gates must pass -StatusFile (a STATUS.md row per round). -Revision is required for every round.
 
 Lists: pass comma-separated strings, e.g. -Blocking 'F-3,F-4' -Dispositions 'F-1=FIXED,F-2=DISPUTED'
@@ -63,7 +62,7 @@ param(
     [string]$Reviewer,
     # The packet that round reviewed (prompt-rN.md). Its SHA-256 must match packet= in -Reviewer.
     [string]$PacketFile,
-    # plan | diff | docs. A HIGH gate with no -GateKind is treated as a diff gate (closes only on an Astra round).
+    # plan | diff | docs. Recorded with the round; it does not change whether the round closes the gate (2.4.0).
     [ValidateSet('', 'plan', 'diff', 'docs')][string]$GateKind = '',
     [ValidateSet('', 'blocker', 'incomplete_fix', 'fix_induced', 'scope_change', 'invalid_run')][string]$RerunReason = '',
     [string]$StatusFile,
@@ -145,12 +144,9 @@ function Get-RoundRecord {
     elseif (-not $EvRev) { $why += 'no evidence revision' }
     elseif ($EvRev -ne $Rev) { $why += "evidence from $EvRev, reviewed $Rev" }
     $validity = if ($why.Count) { 'unverified' } else { 'valid' }
-    # A HIGH diff gate closes only on an Astra round (2.3.0). A Sol round there, routed or fallback, is a valid
-    # round that keeps the gate open until the closing Astra round. HIGH with no -GateKind is treated as diff.
+    # 2.4.0: no Astra closing round. A valid round with no BLOCKING open closes any gate, Astra or
+    # Sol; `held` stays in the record for older readers and is always empty.
     $held = ''
-    if ($Risk -eq 'HIGH' -and $Kind -in '', 'diff' -and -not ($whoModel -eq 'gpt-6.2-astra' -and $whoFallback -eq 'no')) {
-        $held = 'HIGH diff gate closes only on a gpt-6.2-astra round (send the closing round, -Route high-closing)'
-    }
     [ordered]@{ verdict = $verdict; validity = $validity; why = ($why -join '; '); held = $held
         closed = ($validity -eq 'valid' -and -not $blk.Count -and -not $held) }
 }
@@ -318,21 +314,21 @@ if ($SelfTest) {
     Check 'same line, same packet and answer, but claimed as round 4: unverified, gate stays open' ($e.validity -eq 'unverified' -and -not $e.closed -and $e.invalid_why -match 'for round 3, logging round 4' -and $e.invalid_why -notmatch 'another')
     $e = Run 'rr-ok' "APPROVED" @{ Round = 3; Revision = 'sha9'; EvidenceRevision = 'sha9'; Reviewer = $lineR3 }
     Check 'same line, same packet and answer, but claimed for revision sha9: unverified, gate stays open' ($e.validity -eq 'unverified' -and -not $e.closed -and $e.invalid_why -match 'for revision sha3, logging revision sha9' -and $e.invalid_why -notmatch 'another')
-    # HIGH diff gates close only on an Astra round.
+    # 2.4.0: a HIGH diff gate closes on any valid round with no BLOCKING open, Sol included.
     $sol = 'REVIEWED-BY model=gpt-6.2-sol effort=high tier=fast route=delta fallback=no reason=none seconds=9 tokens=1 header=ok label={label} round={round} rev={rev} packet={packet} out={out}'
     $fb = 'REVIEWED-BY model=gpt-6.2-sol effort=high tier=fast route=high-closing fallback=yes reason=stall>210s-on-gpt-6.2-astra seconds=9 tokens=1 header=ok label={label} round={round} rev={rev} packet={packet} out={out}'
     $closing = 'REVIEWED-BY model=gpt-6.2-astra effort=medium tier=fast route=high-closing fallback=no reason=none seconds=9 tokens=1 header=ok label={label} round={round} rev={rev} packet={packet} out={out}'
     $e = Run 'hd-sol' "APPROVED" @{ Risk = 'HIGH'; GateKind = 'diff'; StatusFile = $st; Reviewer = $sol }
-    Check 'HIGH diff: a clean Sol delta is valid but leaves the gate open' ($e.validity -eq 'valid' -and -not $e.closed -and $e.held)
-    Check 'STATUS row says the gate is held open' ((Get-Content -LiteralPath $st)[-1] -match 'valid; gate held open')
+    Check 'HIGH diff: a clean Sol delta closes it' ($e.validity -eq 'valid' -and $e.closed -and -not $e.held)
+    Check 'STATUS row says valid, not held open' ((Get-Content -LiteralPath $st)[-1] -notmatch 'held open')
     $e = Run 'hd-fb1' "APPROVED" @{ Risk = 'HIGH'; GateKind = 'diff'; StatusFile = $st; Reviewer = $fb }
-    Check 'HIGH diff: a clean first closing fallback leaves the gate open' ($e.validity -eq 'valid' -and -not $e.closed -and $e.held)
+    Check 'HIGH diff: a clean Sol fallback round closes it' ($e.validity -eq 'valid' -and $e.closed -and -not $e.held)
     $e = Run 'hd-fb2' "APPROVED" @{ Risk = 'HIGH'; GateKind = 'diff'; StatusFile = $st; Round = 2; Reviewer = $fb }
-    Check 'HIGH diff: a second closing fallback on the same revision still leaves it open' ($e.validity -eq 'valid' -and -not $e.closed -and $e.held)
+    Check 'HIGH diff: a Sol fallback on the same revision closes it too' ($e.validity -eq 'valid' -and $e.closed -and -not $e.held)
     $e = Run 'hd-astra' "APPROVED" @{ Risk = 'HIGH'; GateKind = 'diff'; StatusFile = $st; Round = 3; Reviewer = $closing }
     Check 'HIGH diff: a clean Astra closing round closes it' ($e.validity -eq 'valid' -and $e.closed -and -not $e.held)
     $e = Run 'hd-nokind' "APPROVED" @{ Risk = 'HIGH'; StatusFile = $st; Reviewer = $sol }
-    Check 'HIGH with no -GateKind is treated as a diff gate' ($e.validity -eq 'valid' -and -not $e.closed)
+    Check 'HIGH with no -GateKind closes on a clean Sol round' ($e.validity -eq 'valid' -and $e.closed)
     $e = Run 'hp-sol' "APPROVED" @{ Risk = 'HIGH'; GateKind = 'plan'; StatusFile = $st; Reviewer = $sol }
     Check 'HIGH plan gate may close on a Sol round' ($e.validity -eq 'valid' -and $e.closed)
     $e = Run 'md-sol' "APPROVED" @{ Risk = 'MEDIUM'; GateKind = 'diff'; Reviewer = $sol }
