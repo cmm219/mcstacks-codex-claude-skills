@@ -3,6 +3,16 @@
 Versions of this skill, separate from the McStacks release number. Every edit: bump `version:` in
 SKILL.md and add one entry here.
 
+## 2.4.0+public (2026-12-08), no Astra closing round
+- Every gate, HIGH diff gates included, now closes on its last valid round with no BLOCKING open,
+  whichever lane ran it (Astra or Sol, routed or fallback). The routing table drops the HIGH-diff
+  closing-round row (old rows 3-8 become 2-7); round 1 of MEDIUM/HIGH plan and diff gates still runs
+  on Astra.
+- `review-log.ps1` no longer holds a HIGH diff gate open. `held` stays in the record and is always
+  empty; `-Route high-closing` still parses, so older evidence lines stay valid. Self-test updated:
+  clean Sol and Sol-fallback rounds close a HIGH diff gate.
+- Same public scrubs as 2.3.1+public; `-DisableMcpServer` is unchanged.
+
 ## 2.3.1+public (2026-12-08), public port
 - The 2.3.1 skill, scrubbed for public release: personal paths, links to private notes and
   machine-specific config removed; examples kept generic.

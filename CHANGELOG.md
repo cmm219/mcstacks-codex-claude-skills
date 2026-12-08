@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1 - 2026-12-08
+
+- Update `codex-readonly-review` to skill version 2.4.0+public: no more separate closing round on the stronger model. Every gate, high-risk diff gates included, closes on its last valid round with no blocking finding open, whichever model ran it; round 1 of plan and diff gates on medium- and high-risk work still runs on the stronger model. `review-log.ps1` no longer holds a gate open for a closing round (self-test updated), and older evidence lines that name the closing route still parse.
+
 ## 0.6.0 - 2026-12-08
 
 - Lead the README with the Claude-driver direction (Claude Code writes, Codex reviews read-only), keeping the Codex-driver skills as the mirror.
