@@ -145,10 +145,10 @@ function Get-RoundRecord {
     elseif ($EvRev -ne $Rev) { $why += "evidence from $EvRev, reviewed $Rev" }
     $validity = if ($why.Count) { 'unverified' } else { 'valid' }
     # 2.4.0: no Astra closing round. A valid round with no BLOCKING open closes any gate, Astra or
-    # Sol; `held` stays in the record for older readers and is always empty.
-    $held = ''
-    [ordered]@{ verdict = $verdict; validity = $validity; why = ($why -join '; '); held = $held
-        closed = ($validity -eq 'valid' -and -not $blk.Count -and -not $held) }
+    # Sol; `held` stays in the record for older readers and is always empty. closed depends only on validity and the
+    # open BLOCKING count (2.4.1).
+    [ordered]@{ verdict = $verdict; validity = $validity; why = ($why -join '; '); held = ''
+        closed = ($validity -eq 'valid' -and -not $blk.Count) }
 }
 
 function Write-Round {
@@ -175,7 +175,7 @@ function Write-Round {
                 '|---|---|---|---|---|---|---|---|')
         }
         $blk = if ($entry.blocking_open.Count) { $entry.blocking_open -join ', ' } else { 'none' }
-        $val = if ($rec.why) { "unverified ($($rec.why))" } elseif ($rec.held) { 'valid; gate held open: needs the closing Astra round' } else { 'valid' }
+        $val = if ($rec.why) { "unverified ($($rec.why))" } else { 'valid' }
         # The Verdict cell names the reviewer: model + effort, why that lane, and the fallback reason when one fired.
         $who = ' [reviewer not recorded]'
         if ("$($P.Reviewer)".Trim()) {
@@ -318,9 +318,12 @@ if ($SelfTest) {
     $sol = 'REVIEWED-BY model=gpt-6.2-sol effort=high tier=fast route=delta fallback=no reason=none seconds=9 tokens=1 header=ok label={label} round={round} rev={rev} packet={packet} out={out}'
     $fb = 'REVIEWED-BY model=gpt-6.2-sol effort=high tier=fast route=high-closing fallback=yes reason=stall>210s-on-gpt-6.2-astra seconds=9 tokens=1 header=ok label={label} round={round} rev={rev} packet={packet} out={out}'
     $closing = 'REVIEWED-BY model=gpt-6.2-astra effort=medium tier=fast route=high-closing fallback=no reason=none seconds=9 tokens=1 header=ok label={label} round={round} rev={rev} packet={packet} out={out}'
-    $e = Run 'hd-sol' "APPROVED" @{ Risk = 'HIGH'; GateKind = 'diff'; StatusFile = $st; Reviewer = $sol }
+    $rowsBefore = @(Get-Content -LiteralPath $st).Count
+    $e = Run 'hd-sol' "APPROVED" @{ Risk = 'HIGH'; GateKind = 'diff'; StatusFile = $st; Round = 7; Revision = 'hdsol'; EvidenceRevision = 'hdsol'; Reviewer = $sol }
     Check 'HIGH diff: a clean Sol delta closes it' ($e.validity -eq 'valid' -and $e.closed -and -not $e.held)
-    Check 'STATUS row says valid, not held open' ((Get-Content -LiteralPath $st)[-1] -notmatch 'held open')
+    $rows = @(Get-Content -LiteralPath $st)
+    Check 'STATUS: that Sol round adds one row, valid, reviewer named, no hold message' ($rows.Count -eq $rowsBefore + 1 -and
+        $rows[-1] -match '^\| 7 \| [^|]+ \| hdsol \| valid \| APPROVED \[gpt-6\.2-sol high; route: delta\] \| none \| ' -and $rows[-1] -notmatch 'held')
     $e = Run 'hd-fb1' "APPROVED" @{ Risk = 'HIGH'; GateKind = 'diff'; StatusFile = $st; Reviewer = $fb }
     Check 'HIGH diff: a clean Sol fallback round closes it' ($e.validity -eq 'valid' -and $e.closed -and -not $e.held)
     $e = Run 'hd-fb2' "APPROVED" @{ Risk = 'HIGH'; GateKind = 'diff'; StatusFile = $st; Round = 2; Reviewer = $fb }
