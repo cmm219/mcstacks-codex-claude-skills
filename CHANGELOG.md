@@ -2,7 +2,7 @@
 
 ## 0.6.2 - 2026-12-08
 
-- Update `codex-readonly-review` to skill version 2.4.1+public: `review-log.ps1` decides whether a gate closes from validity and open blocking findings only (removing a check that 0.6.1 made always true), and its self-test now checks the exact status row a clean round writes. No change to how reviews are routed or when gates close.
+- Update `codex-readonly-review` to skill version 2.4.1+public: `review-log.ps1` decides whether a gate closes from validity and open blocking findings only (removing a check that 0.6.1 made always true), and its self-test now checks the review fields of the status row a clean round writes. No change to how reviews are routed or when gates close.
 
 ## 0.6.1 - 2026-12-08
 
