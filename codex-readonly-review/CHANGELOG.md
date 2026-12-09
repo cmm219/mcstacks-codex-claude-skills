@@ -3,6 +3,14 @@
 Versions of this skill, separate from the McStacks release number. Every edit: bump `version:` in
 SKILL.md and add one entry here.
 
+## 2.4.1+public (2026-12-08), 2.4.0 leftovers
+- `review-log.ps1`: `closed` depends only on validity and the open BLOCKING count; the always-true
+  `held` check and the STATUS row's unreachable "held open" branch are removed (`held` stays in the
+  record, always empty).
+- The self-test's STATUS check now pins the Sol round's own row (exactly one new row with its round,
+  revision, `valid` and reviewer) instead of only checking that the last row lacks "held open".
+- The Fallback-paragraph fix shipped in 2.4.0+public is now upstream too; no other SKILL.md change.
+
 ## 2.4.0+public (2026-12-08), no Astra closing round
 - Every gate, HIGH diff gates included, now closes on its last valid round with no BLOCKING open,
   whichever lane ran it (Astra or Sol, routed or fallback). The routing table drops the HIGH-diff

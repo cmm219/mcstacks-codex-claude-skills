@@ -1,6 +1,6 @@
 ---
 name: codex-readonly-review
-version: 2.4.0+public
+version: 2.4.1+public
 description: Codex second opinion while Claude drives — read-only Codex CLI review of plans, diffs, or docs, looping until no BLOCKING finding is open (never asks the owner mid-loop). Use for any ask-codex/codex-review request; prefer over the generic /codex wrapper. Never lets Codex edit.
 ---
 
